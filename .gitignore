@@ -1,0 +1,95 @@
+# ========================================
+# Python
+# ========================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# ========================================
+# Virtual Environments
+# ========================================
+.env
+.venv
+env/
+venv/
+ENV/
+
+# ========================================
+# IDE
+# ========================================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ========================================
+# Jupyter
+# ========================================
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# ========================================
+# Docker
+# ========================================
+docker/.env
+
+# ========================================
+# Great Expectations
+# ========================================
+great_expectations/uncommitted/
+great_expectations/plugins/
+
+# ========================================
+# Secrets e Configs Locais
+# ========================================
+*.local.yaml
+*.local.yml
+secrets/
+.secrets/
+
+# ========================================
+# Logs
+# ========================================
+logs/
+*.log
+airflow-logs/
+
+# ========================================
+# Dados Locais (não versionar dados)
+# ========================================
+data/
+*.parquet
+*.delta/
+*.csv
+!tests/fixtures/*.json
+
+# ========================================
+# OS
+# ========================================
+.DS_Store
+Thumbs.db
+
+# ========================================
+# Airflow
+# ========================================
+airflow.db
+airflow.cfg
+webserver_config.py
