@@ -5,7 +5,7 @@ description = "Data Engineering project for League of Legends statistics analysi
 requires-python = ">=3.11"
 license = {text = "MIT"}
 authors = [
-    {name = "Your Name", email = "you@example.com"}
+    {name = "Eduardo Luis Hosda", email = "eduardohosda@gmail..com"}
 ]
 
 dependencies = [

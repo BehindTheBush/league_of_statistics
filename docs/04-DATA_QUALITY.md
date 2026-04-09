@@ -238,7 +238,7 @@ context = gx.get_context()
 
 # Carregar dados (exemplo com Pandas)
 import pandas as pd
-df = pd.read_parquet("s3://bronze/matches/region=br1/date=2026-03-28/")
+df = pd.read_parquet("s3://bronze/patch=15.7.1/matches/region=br1/tier=DIAMOND/2026-04-09/")
 
 # Executar validação
 result = context.run_checkpoint(

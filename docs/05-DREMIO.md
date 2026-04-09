@@ -78,35 +78,47 @@ Advanced Options:
 
 ### Navegação
 
-Após conectar, você verá:
+Após conectar, você verá a estrutura particionada por patch:
 ```
 Sources
 └── minio_lakehouse
     ├── bronze/
-    │   ├── matches/
-    │   ├── champions/
-    │   └── items/
+    │   ├── _meta/
+    │   │   └── versions.json
+    │   └── patch=15.7.1/
+    │       ├── static/
+    │       │   └── ddragon/
+    │       │       ├── champions.json
+    │       │       ├── items.json
+    │       │       └── runes.json
+    │       └── matches/
+    │           └── region=br1/
+    │               └── tier=CHALLENGER/
     ├── silver/
-    │   └── matches/ (Delta Lake)
+    │   └── patch=15.7.1/
+    │       ├── static/
+    │       └── matches/ (Delta Lake)
     └── gold/
-        └── winrate_by_champion/
+        ├── winrate_by_champion/
+        └── builds_analysis/
 ```
 
 ### Queries de Exemplo
 
 #### Explorar dados Bronze (JSON/Parquet)
 ```sql
--- Ver estrutura dos dados brutos
+-- Ver estrutura dos dados brutos (particionado por patch)
 SELECT *
-FROM minio_lakehouse.bronze.matches
+FROM minio_lakehouse.bronze."patch=15.7.1".matches
 LIMIT 10;
 
--- Contar partidas por região
+-- Contar partidas por região e patch
 SELECT
+    patch,
     region,
     COUNT(*) as total_matches
 FROM minio_lakehouse.bronze.matches
-GROUP BY region;
+GROUP BY patch, region;
 ```
 
 #### Consultar Delta Lake (Silver)

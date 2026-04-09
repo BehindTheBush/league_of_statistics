@@ -130,24 +130,61 @@ DAGs do Airflow que conectam extração, transformação e carga.
 
 ## Buckets no MinIO (S3)
 
+A estrutura utiliza **patch como partição primária**, garantindo que partidas sejam sempre correlacionadas com os dados estáticos corretos (campeões, itens, runas daquela versão do jogo).
+
 ```
 league-of-statistics/
+│
 ├── bronze/
-│   ├── matches/
-│   │   └── region=br1/date=2026-03-28/
-│   ├── champions/
-│   │   └── patch=14.6/
-│   └── items/
-│       └── patch=14.6/
+│   ├── _meta/
+│   │   └── versions.json              # Lista de todas as versões disponíveis
+│   │
+│   └── patch=15.7.1/                  # Partição por patch (Hive-style)
+│       ├── static/
+│       │   └── ddragon/
+│       │       ├── champions.json     # Dados de campeões deste patch
+│       │       ├── items.json         # Dados de itens deste patch
+│       │       └── runes.json         # Dados de runas deste patch
+│       │
+│       └── matches/
+│           └── region=br1/            # Partição por região
+│               └── tier=CHALLENGER/   # Partição por elo
+│                   └── 2026-04-09/    # Partição por data
+│                       └── BR1_123456789.json
 │
 ├── silver/
-│   ├── matches/           # Delta Lake table
-│   ├── champions/         # Delta Lake table
-│   └── items/             # Delta Lake table
+│   ├── _meta/
+│   │   └── schema_versions.json       # Controle de versão de schemas
+│   │
+│   └── patch=15.7.1/
+│       ├── static/                    # Delta Lake tables
+│       │   ├── champions/
+│       │   ├── items/
+│       │   └── runes/
+│       │
+│       └── matches/                   # Delta Lake table particionada
+│           └── region=br1/
+│               └── tier=CHALLENGER/
 │
 └── gold/
-    ├── winrate_by_champion/
+    ├── winrate_by_champion/           # Agregações cross-patch
+    │   └── patch=15.7.1/
+    │       └── region=br1/
+    │
     ├── builds_analysis/
+    │   └── patch=15.7.1/
+    │       └── champion=Aatrox/
+    │
+    └── regional_comparison/
+        └── patch=15.7.1/
+```
+
+### Vantagens desta estrutura
+
+1. **Correlação direta**: Dados de partida sempre vinculados aos dados estáticos corretos
+2. **Particionamento Hive-style**: Spark/Dremio detectam partições automaticamente (`patch=`, `region=`, `tier=`)
+3. **Análise temporal**: Fácil comparar winrates e builds entre patches
+4. **Manutenção simplificada**: Para limpar dados antigos, basta deletar a pasta do patch
     └── regional_stats/
 ```
 
