@@ -167,7 +167,7 @@ suite.add_expectation(
 
 # Colunas obrigatórias devem existir
 required_columns = [
-    "matchId", "championId", "championName", "win", 
+    "matchId", "championId", "championName", "win",
     "kills", "deaths", "assists", "region", "tier"
 ]
 suite.add_expectation(
@@ -269,10 +269,10 @@ from datetime import datetime
 def validate_bronze(**context):
     """Valida dados bronze antes de transformar"""
     import great_expectations as gx
-    
+
     gx_context = gx.get_context()
     result = gx_context.run_checkpoint(checkpoint_name="bronze_matches_checkpoint")
-    
+
     if result.success:
         return "transform_to_silver"  # Próxima task
     else:
@@ -293,22 +293,22 @@ with DAG(
     start_date=datetime(2026, 3, 28),
     schedule_interval="@daily"
 ) as dag:
-    
+
     validate = BranchPythonOperator(
         task_id="validate_bronze",
         python_callable=validate_bronze
     )
-    
+
     quarantine = PythonOperator(
         task_id="quarantine_data",
         python_callable=quarantine_data
     )
-    
+
     transform = PythonOperator(
         task_id="transform_to_silver",
         python_callable=transform_to_silver
     )
-    
+
     validate >> [quarantine, transform]
 ```
 

@@ -111,7 +111,7 @@ url = "https://br1.api.riotgames.com/lol/summoner/v4/summoners/by-name/FakerBR"
 # Resposta
 {
   "id": "encrypted-summoner-id",
-  "accountId": "encrypted-account-id", 
+  "accountId": "encrypted-account-id",
   "puuid": "encrypted-puuid",  # ← Usar este para buscar partidas
   "name": "FakerBR",
   "profileIconId": 4567,

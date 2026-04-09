@@ -210,22 +210,22 @@ def transform_with_lineage(**context):
         authProvider="openmetadata",
         securityConfig={"jwtToken": "seu_token_jwt"}
     )
-    
+
     metadata = OpenMetadata(server_config)
-    
+
     # Seu código de transformação aqui
     # ...
-    
+
     # Registrar lineage
     # (em produção, use o SDK completo para criar LineageEdge)
-    
+
 with DAG(
     dag_id='exemplo_lineage',
     start_date=datetime(2024, 1, 1),
     schedule_interval='@daily',
     catchup=False
 ) as dag:
-    
+
     transform = PythonOperator(
         task_id='transform_silver',
         python_callable=transform_with_lineage

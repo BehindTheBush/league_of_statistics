@@ -314,7 +314,7 @@ services:
         limits:
           cpus: "${WORKER_SILVER_CPUS:-6.0}"
           memory: "${WORLER_SILVER_RAM:-12G}"
-  
+
   airflow-worker-gold:
     <<: *airflow-common
     container_name: airflow-worker-gold
@@ -481,7 +481,7 @@ services:
   # OpenMetadata - Data Catalog & Observability
   # --------------------------------------------------------------------------
   # O que é: Plataforma de descoberta, observabilidade e governança de dados
-  # Por que usar: 
+  # Por que usar:
   #   - Catálogo de dados: documenta tabelas, colunas, schemas
   #   - Data Lineage: visualiza fluxo dos dados entre sistemas
   #   - Data Profiling: estatísticas automáticas das colunas
@@ -548,7 +548,7 @@ services:
 # ============================================================================
 # COMANDOS ÚTEIS
 # ============================================================================
-# 
+#
 # Subir ambiente completo:
 #   docker compose up -d --build
 #

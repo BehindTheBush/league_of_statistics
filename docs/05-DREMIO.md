@@ -97,12 +97,12 @@ Sources
 #### Explorar dados Bronze (JSON/Parquet)
 ```sql
 -- Ver estrutura dos dados brutos
-SELECT * 
-FROM minio_lakehouse.bronze.matches 
+SELECT *
+FROM minio_lakehouse.bronze.matches
 LIMIT 10;
 
 -- Contar partidas por região
-SELECT 
+SELECT
     region,
     COUNT(*) as total_matches
 FROM minio_lakehouse.bronze.matches
@@ -112,7 +112,7 @@ GROUP BY region;
 #### Consultar Delta Lake (Silver)
 ```sql
 -- Dremio entende Delta Lake nativamente
-SELECT 
+SELECT
     championName,
     COUNT(*) as games,
     AVG(CASE WHEN win THEN 1 ELSE 0 END) * 100 as winrate
@@ -126,7 +126,7 @@ LIMIT 20;
 #### Análise Gold (Agregações prontas)
 ```sql
 -- Winrate por campeão, elo e região
-SELECT 
+SELECT
     championName,
     tier,
     region,
@@ -141,14 +141,14 @@ ORDER BY winrate DESC;
 #### Join entre camadas
 ```sql
 -- Enriquecer partidas com dados de campeões
-SELECT 
+SELECT
     m.matchId,
     m.championName,
     c.title as champion_title,
     m.kills, m.deaths, m.assists,
     m.win
 FROM minio_lakehouse.silver.matches m
-JOIN minio_lakehouse.bronze.champions c 
+JOIN minio_lakehouse.bronze.champions c
     ON m.championId = c.key
 WHERE m.region = 'br1'
 LIMIT 100;
@@ -168,7 +168,7 @@ Dremio permite criar **datasets virtuais** (views SQL salvas) sem duplicar dados
 
 ```sql
 -- Salvar como: Spaces > Analytics > top_champions_by_tier
-SELECT 
+SELECT
     tier,
     championName,
     winrate,
@@ -218,7 +218,7 @@ USING
 Depois disso, queries agregadas usam a reflexão automaticamente:
 ```sql
 -- Esta query agora é muito mais rápida
-SELECT championId, tier, COUNT(*) 
+SELECT championId, tier, COUNT(*)
 FROM minio_lakehouse.silver.matches
 GROUP BY championId, tier;
 ```
@@ -241,7 +241,7 @@ engine = create_engine(
 )
 
 df = pd.read_sql("""
-    SELECT championName, tier, winrate 
+    SELECT championName, tier, winrate
     FROM minio_lakehouse.gold.winrate_by_champion
     WHERE region = 'br1'
 """, engine)

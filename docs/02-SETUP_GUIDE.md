@@ -126,7 +126,7 @@ Após o MinIO subir, acesse o console e crie os buckets manualmente, ou execute 
 
 # Buckets necessários:
 # - bronze
-# - silver  
+# - silver
 # - gold
 ```
 

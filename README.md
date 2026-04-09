@@ -136,5 +136,5 @@ pre-commit install
 
 ---
 
-**Autor:** Eduardo Luis Hosda  
+**Autor:** Eduardo Luis Hosda
 **Última atualização:** Abril 2026
