@@ -1,0 +1,78 @@
+from datetime import datetime
+
+from airflow import DAG, task
+from airflow.models import Param
+
+from src.extractors.DataDragonExtractor import DataDragonExtractor
+from src.loaders.MinIOLoader import MinIOLoader
+
+with DAG(
+    dag_id="ingest_ddragon",
+    start_date=datetime(2024, 6, 1),
+    schedule_interval="@daily",
+    catchup=False,
+    params={
+        "sync_all_versions": Param(
+            default=False,
+            type="boolean",
+            description="If True, syncs all available versions instead of just the latest one.",
+        ),
+        "max_versions": Param(
+            default=5,
+            type="integer",
+            description="Maximum number of versions to sync when sync_all_versions is True.",
+        ),
+    },
+) as dag:
+
+    @task()
+    def ingest_version(version: str) -> dict:
+        extractor = DataDragonExtractor()
+        loader = MinIOLoader()
+
+        print(f"Processing version: {version}")
+
+        champions_data = extractor.get_champions(version)
+        items_data = extractor.get_items(version)
+        runes_data = extractor.get_runes(version)
+
+        base_path = f"bronze/ddragon/{version}/"
+        loader.upload_json(champions_data, f"{base_path}champions.json")
+        loader.upload_json(items_data, f"{base_path}items.json")
+        loader.upload_json(runes_data, f"{base_path}runes.json")
+
+        print(f"Data for version {version} ingested successfully.")
+
+        return {"status": "success", "version": version}
+
+    @task()
+    def get_version_to_process(**context) -> list[str]:
+        extractor = DataDragonExtractor()
+        loader = MinIOLoader()
+
+        params = context["params"]
+        sync_all = params.get("sync_all_versions", False)
+        max_versions = params.get("max_versions", 5)
+
+        all_versions = extractor.get_all_versions()
+
+        if not sync_all:
+            if loader.prefix_exists(f"bronze/ddragon/{all_versions[0]}/"):
+                print(
+                    f"Data for version {all_versions[0]} already exists in MinIO. Skipping ingestion."
+                )
+                return []
+            return [all_versions[0]]
+
+        missing_versions = []
+        for version in all_versions[:max_versions]:
+            if not loader.prefix_exists(f"bronze/ddragon/{version}/"):
+                missing_versions.append(version)
+            else:
+                print(f"Data for version {version} already exists in MinIO. Skipping ingestion.")
+
+        print(f"Versions to be ingested: {missing_versions}")
+        return missing_versions
+
+    versions = get_version_to_process()
+    ingest_version.expand(version=versions)

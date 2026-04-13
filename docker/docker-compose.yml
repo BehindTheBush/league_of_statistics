@@ -346,6 +346,28 @@ services:
       airflow-init:
         condition: service_completed_successfully
 
+  # --------------------------------------------------------------------------
+  # Flower - Monitoramento de Celery Workers e Queues
+  # --------------------------------------------------------------------------
+  # O que é: UI web para monitorar workers, queues e tasks do Celery
+  # Acesso: http://localhost:5555
+  airflow-flower:
+    <<: *airflow-common
+    container_name: airflow-flower
+    command: celery flower
+    ports:
+      - "${FLOWER_PORT:-5555}:5555"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:5555/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: always
+    depends_on:
+      - airflow-init
+      - redis
+
 
   # --------------------------------------------------------------------------
   # Spark Master - Coordenador do cluster Spark
