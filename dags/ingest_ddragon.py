@@ -1,6 +1,7 @@
 from datetime import datetime
 
-from airflow import DAG, task
+from airflow import DAG
+from airflow.decorators import task
 from airflow.models import Param
 
 from src.extractors.DataDragonExtractor import DataDragonExtractor
@@ -9,7 +10,7 @@ from src.loaders.MinIOLoader import MinIOLoader
 with DAG(
     dag_id="ingest_ddragon",
     start_date=datetime(2024, 6, 1),
-    schedule_interval="@daily",
+    schedule="@daily",
     catchup=False,
     params={
         "sync_all_versions": Param(
@@ -54,7 +55,7 @@ with DAG(
         sync_all = params.get("sync_all_versions", False)
         max_versions = params.get("max_versions", 5)
 
-        all_versions = extractor.get_all_versions()
+        all_versions = extractor.get_versions()
 
         if not sync_all:
             if loader.prefix_exists(f"bronze/ddragon/{all_versions[0]}/"):
