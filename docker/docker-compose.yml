@@ -39,17 +39,17 @@ x-airflow-common: &airflow-common
     AIRFLOW__CORE__EXECUTION_API_SERVER_URL: 'http://airflow-webserver:8080/execution/'
     AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
     AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:-}
+    AIRFLOW__CORE__INTERNAL_API_SECRET_KEY: 'league-of-statistics-jwt-secret-key-2024'
+    AIRFLOW__API_AUTH__JWT_SECRET: 'league-of-statistics-jwt-secret-key-2024'
     AIRFLOW__CELERY__BROKER_URL: redis://:@redis:${REDIS_PORT:-6379}/0
     AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql://${AIRFLOW_DB_USER:-airflow}:${AIRFLOW_DB_PASSWORD:-airflow123}@postgres-airflow/airflow
     AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
     PYTHONPATH: /opt/airflow:/opt/airflow/dags
     AIRFLOW__PROVIDERS_JDBC__ALLOW_DRIVER_CLASS_IN_EXTRA: "true"
     AIRFLOW__PROVIDERS_JDBC__ALLOW_DRIVER_PATH_IN_EXTRA: "true"
-    # Variáveis customizadas para as DAGs
-    RIOT_API_KEY: ${RIOT_API_KEY:-}
-    MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://minio:9000}
-    MINIO_ROOT_USER: ${MINIO_ROOT_USER:-}
-    MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-}
+    AIRFLOW__LOGGING__REMOTE_LOGGING: 'false'
+    AIRFLOW__LOGGING__BASE_LOG_FOLDER: /opt/airflow/logs
+    AIRFLOW__CELERY__WORKER_LOG_SERVER_PORT: '8793'
   volumes:
     - ${AIRFLOW_PROJ_DIR:-.}/dags:/opt/airflow/dags
     - ${AIRFLOW_PROJ_DIR:-.}/logs:/opt/airflow/logs
@@ -284,6 +284,7 @@ services:
   airflow-worker-bronze:
     <<: *airflow-common
     container_name: airflow-worker-bronze
+    hostname: airflow-worker-bronze
     command: celery worker --queues bronze
     depends_on:
       - airflow-init
@@ -292,6 +293,7 @@ services:
     restart: always
     environment:
       <<: *airflow-common-env
+      DUMB_INIT_SETSID: "0"
     deploy:
       resources:
         limits:
@@ -301,6 +303,7 @@ services:
   airflow-worker-silver:
     <<: *airflow-common
     container_name: airflow-worker-silver
+    hostname: airflow-worker-silver
     command: celery worker --queues silver
     depends_on:
       - airflow-init
@@ -309,6 +312,7 @@ services:
     restart: always
     environment:
       <<: *airflow-common-env
+      DUMB_INIT_SETSID: "0"
     deploy:
       resources:
         limits:
@@ -318,6 +322,7 @@ services:
   airflow-worker-gold:
     <<: *airflow-common
     container_name: airflow-worker-gold
+    hostname: airflow-worker-gold
     command: celery worker --queues gold
     depends_on:
       - airflow-init
@@ -325,7 +330,8 @@ services:
       - redis
     restart: always
     environment:
-     <<: *airflow-common-env
+      <<: *airflow-common-env
+      DUMB_INIT_SETSID: "0"
     deploy:
       resources:
         limits:

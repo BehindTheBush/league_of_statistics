@@ -26,10 +26,14 @@ with DAG(
     },
 ) as dag:
 
-    @task()
+    @task(queue="bronze")
     def ingest_version(version: str) -> dict:
         extractor = DataDragonExtractor()
-        loader = MinIOLoader()
+        loader = MinIOLoader(
+            endpoint="minio:9000",
+            access_key="admin",
+            secret_key="admin123",
+        )
 
         print(f"Processing version: {version}")
 
@@ -37,19 +41,23 @@ with DAG(
         items_data = extractor.get_items(version)
         runes_data = extractor.get_runes(version)
 
-        base_path = f"bronze/ddragon/{version}/"
-        loader.upload_json(champions_data, f"{base_path}champions.json")
-        loader.upload_json(items_data, f"{base_path}items.json")
-        loader.upload_json(runes_data, f"{base_path}runes.json")
+        base_path = f"bronze/{version}/"
+        loader.upload(champions_data, f"{base_path}champions.json", file_format="json")
+        loader.upload(items_data, f"{base_path}items.json", file_format="json")
+        loader.upload(runes_data, f"{base_path}runes.json", file_format="json")
 
         print(f"Data for version {version} ingested successfully.")
 
         return {"status": "success", "version": version}
 
-    @task()
+    @task(queue="bronze")
     def get_version_to_process(**context) -> list[str]:
         extractor = DataDragonExtractor()
-        loader = MinIOLoader()
+        loader = MinIOLoader(
+            endpoint="minio:9000",
+            access_key="admin",
+            secret_key="admin123",
+        )
 
         params = context["params"]
         sync_all = params.get("sync_all_versions", False)
@@ -58,7 +66,7 @@ with DAG(
         all_versions = extractor.get_versions()
 
         if not sync_all:
-            if loader.prefix_exists(f"bronze/ddragon/{all_versions[0]}/"):
+            if loader.prefix_exists(f"bronze/{all_versions[0]}/"):
                 print(
                     f"Data for version {all_versions[0]} already exists in MinIO. Skipping ingestion."
                 )
@@ -67,7 +75,7 @@ with DAG(
 
         missing_versions = []
         for version in all_versions[:max_versions]:
-            if not loader.prefix_exists(f"bronze/ddragon/{version}/"):
+            if not loader.prefix_exists(f"bronze/{version}/"):
                 missing_versions.append(version)
             else:
                 print(f"Data for version {version} already exists in MinIO. Skipping ingestion.")

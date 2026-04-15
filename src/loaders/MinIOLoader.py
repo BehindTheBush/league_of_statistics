@@ -66,15 +66,13 @@ class MinIOLoader:
         self.secure = secure
         self.conn_id = conn_id
         self.bucket_name = bucket_name
-
-        self.__ensure_bucket_exists()
-
         self.client = Minio(
             endpoint=self.endpoint,
             access_key=self.access_key,
             secret_key=self.secret_key,
             secure=self.secure,
         )
+        self.__ensure_bucket_exists()
 
     def __ensure_bucket_exists(self):
         """Verifica se o bucket existe e o cria se necessário."""

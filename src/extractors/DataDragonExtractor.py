@@ -28,6 +28,7 @@ class DataDragonExtractor:
         """
         self.language = default_language
         self.base_url = "https://ddragon.leagueoflegends.com/"
+        self.headers = {"User-Agent": "LeagueOfStatistics/1.0 (Data Engineering Project)"}
 
     def get_champions(self, version: str) -> dict:
         """Extrai dados de todos os campeões para uma versão específica.
@@ -43,7 +44,7 @@ class DataDragonExtractor:
             requests.HTTPError: Se a requisição falhar.
         """
         url = self.base_url + f"cdn/{version}/data/{self.language}/champion.json"
-        response = requests.get(url)
+        response = requests.get(url, headers=self.headers)
         response.raise_for_status()
         return response.json()
 
@@ -61,7 +62,7 @@ class DataDragonExtractor:
             requests.HTTPError: Se a requisição falhar.
         """
         url = self.base_url + f"cdn/{version}/data/{self.language}/item.json"
-        response = requests.get(url)
+        response = requests.get(url, headers=self.headers)
         response.raise_for_status()
         return response.json()
 
@@ -79,7 +80,7 @@ class DataDragonExtractor:
             requests.HTTPError: Se a requisição falhar.
         """
         url = self.base_url + f"cdn/{version}/data/{self.language}/runesReforged.json"
-        response = requests.get(url)
+        response = requests.get(url, headers=self.headers)
         response.raise_for_status()
         return response.json()
 
@@ -93,8 +94,8 @@ class DataDragonExtractor:
         Raises:
             requests.HTTPError: Se a requisição falhar.
         """
-        url = self.base_url + "versions.json"
-        response = requests.get(url)
+        url = self.base_url + "api/versions.json"
+        response = requests.get(url, headers=self.headers)
         response.raise_for_status()
         return response.json()
 
