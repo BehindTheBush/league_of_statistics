@@ -108,3 +108,43 @@ class DataDragonExtractor:
         """
         versions = self.get_versions()
         return versions[0] if versions else None
+
+    def get_champion_detail(self, version: str, champion_id: str) -> dict:
+        """Extrai dados detalhados de um campeão específico.
+
+        Args:
+            version: Versão do patch (ex: "15.7.1").
+            champion_id: ID do campeão (ex: "Aatrox", "Ahri").
+
+        Returns:
+            Dicionário com dados detalhados do campeão, incluindo
+            habilidades, lore e skins.
+
+        Raises:
+            requests.HTTPError: Se a requisição falhar.
+            KeyError: Se o champion_id não for encontrado.
+        """
+        url = self.base_url + f"cdn/{version}/data/{self.language}/champion/{champion_id}.json"
+        response = requests.get(url, headers=self.headers)
+        response.raise_for_status()
+        return response.json()
+
+    def get_all_champion_details(self, version: str) -> dict:
+        """Extrai dados detalhados de todos os campeões para uma versão específica.
+
+        Args:
+            version: Versão do patch (ex: "15.7.1").
+
+        Returns:
+            Dicionário onde as chaves são os IDs dos campeões e os valores
+            são os dados detalhados de cada campeão, incluindo habilidades,
+            lore e skins.
+
+        Raises:
+            requests.HTTPError: Se a requisição falhar.
+        """
+        champions = self.get_champions(version)
+        champion_details = {}
+        for champion_id in champions["data"]:
+            champion_details[champion_id] = self.get_champion_detail(version, champion_id)
+        return champion_details

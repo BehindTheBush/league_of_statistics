@@ -37,14 +37,18 @@ with DAG(
 
         print(f"Processing version: {version}")
 
-        champions_data = extractor.get_champions(version)
-        items_data = extractor.get_items(version)
-        runes_data = extractor.get_runes(version)
+        champions_summary = extractor.get_champions(version)
+        items_summary = extractor.get_items(version)
+        runes_summary = extractor.get_runes(version)
 
-        base_path = f"bronze/{version}/"
-        loader.upload(champions_data, f"{base_path}champions.json", file_format="json")
-        loader.upload(items_data, f"{base_path}items.json", file_format="json")
-        loader.upload(runes_data, f"{base_path}runes.json", file_format="json")
+        base_path = f"bronze/ddragon/patch={version}/"
+        loader.upload(champions_summary, f"{base_path}champions/_index.json", file_format="json")
+        loader.upload(items_summary, f"{base_path}items/_index.json", file_format="json")
+        loader.upload(runes_summary, f"{base_path}runes/_index.json", file_format="json")
+
+        for champ_id in champions_summary["data"]:
+            champ_data = extractor.get_champion_detail(version, champ_id)
+            loader.upload(champ_data, f"{base_path}champions/{champ_id}.json", file_format="json")
 
         print(f"Data for version {version} ingested successfully.")
 
@@ -66,7 +70,7 @@ with DAG(
         all_versions = extractor.get_versions()
 
         if not sync_all:
-            if loader.prefix_exists(f"bronze/{all_versions[0]}/"):
+            if loader.prefix_exists(f"bronze/ddragon/patch={all_versions[0]}/"):
                 print(
                     f"Data for version {all_versions[0]} already exists in MinIO. Skipping ingestion."
                 )
@@ -75,7 +79,7 @@ with DAG(
 
         missing_versions = []
         for version in all_versions[:max_versions]:
-            if not loader.prefix_exists(f"bronze/{version}/"):
+            if not loader.prefix_exists(f"bronze/ddragon/patch={version}/"):
                 missing_versions.append(version)
             else:
                 print(f"Data for version {version} already exists in MinIO. Skipping ingestion.")
