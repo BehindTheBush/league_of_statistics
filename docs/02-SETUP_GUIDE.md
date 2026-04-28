@@ -89,21 +89,26 @@ POSTGRES_DB=openmetadata_db
 SPARK_MASTER_URL=spark://spark-master:7077
 ```
 
-## Passo 3: Criar o Docker Compose
+## Passo 3: Subir o Ambiente
 
-O arquivo `docker-compose.yml` deve ser criado em `docker/`. Veja o documento `docker-compose.example.yml` com explicações detalhadas de cada serviço.
-
-## Passo 4: Subir o Ambiente
+> **Nota:** O projeto usa imagens Docker customizadas. O Airflow inclui providers Python adicionais e o Spark inclui os JARs S3A (`hadoop-aws` + `aws-java-sdk-bundle`) necessários para leitura do MinIO. O primeiro `docker compose up` faz o build automaticamente.
 
 ```powershell
 # Navegue até a pasta docker
 cd docker
 
-# Suba todos os serviços
+# Suba todos os serviços (faz build das imagens customizadas na primeira execução)
 docker compose up -d
 
 # Verifique se estão rodando
 docker compose ps
+```
+
+### Recriar as imagens customizadas (após mudanças nos Dockerfiles)
+
+```powershell
+docker compose build airflow-webserver airflow-worker spark-master spark-worker
+docker compose up -d
 ```
 
 ### URLs dos Serviços
@@ -192,26 +197,12 @@ pip install -e ".[dev,airflow]"
 3. Digite "Python: Select Interpreter"
 4. Escolha `.venv\Scripts\python.exe`
 
-### Instalar Pre-commit (qualidade de código)
-
-O pre-commit é um "porteiro" que verifica seu código antes de cada commit:
-
-```powershell
-# Com o venv ativado
-pre-commit install
-```
-
-Agora, toda vez que você fizer `git commit`:
-- O código será formatado automaticamente (ruff)
-- Erros de sintaxe serão detectados
-- Arquivos serão padronizados (trailing whitespace, etc)
-
 ### Estrutura de dependências
 
 | Grupo | O que instala | Onde roda |
 |-------|---------------|-----------|
 | `dependencies` | pyspark, boto3, great-expectations... | Container + Local |
-| `dev` | pytest, ruff, pre-commit, mypy | Só local |
+| `dev` | pytest, ruff, mypy | Só local |
 | `airflow` | apache-airflow base | Só local (container já tem) |
 
 ### Adicionar novas dependências

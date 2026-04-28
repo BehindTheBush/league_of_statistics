@@ -1,11 +1,14 @@
 from datetime import datetime
 
-from airflow import DAG
+from airflow import DAG, Asset
 from airflow.decorators import task
 from airflow.models import Param
 
 from src.extractors.DataDragonExtractor import DataDragonExtractor
 from src.loaders.MinIOLoader import MinIOLoader
+
+
+DDRAGON_BRONZE = Asset("minio://league-of-statistics/bronze/ddragon/")
 
 with DAG(
     dag_id="ingest_ddragon",
@@ -86,6 +89,12 @@ with DAG(
 
         print(f"Versions to be ingested: {missing_versions}")
         return missing_versions
+    
+    @task(queue="bronze", outlets=[DDRAGON_BRONZE])
+    def finalize_ingestion(results: list[dict]):
+        successful_versions = [res["version"] for res in results if res["status"] == "success"]
+        print(f"Ingestion completed for versions: {successful_versions}")
 
     versions = get_version_to_process()
-    ingest_version.expand(version=versions)
+    results = ingest_version.expand(version=versions)
+    finalize_ingestion(results)

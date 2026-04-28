@@ -44,7 +44,6 @@ cd ..
 python -m venv .venv
 .venv\Scripts\activate
 pip install -e ".[dev,airflow]"
-pre-commit install
 
 # 5. Acesse os serviços
 # MinIO: http://localhost:9001 (admin/admin123)
@@ -114,9 +113,6 @@ python -m venv .venv
 
 # Instalar dependências (produção + dev + airflow base)
 pip install -e ".[dev,airflow]"
-
-# Configurar pre-commit (qualidade de código)
-pre-commit install
 ```
 
 ### Adicionar novas dependências

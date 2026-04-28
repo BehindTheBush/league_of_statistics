@@ -235,6 +235,17 @@ services:
         echo "Files in shared volumes:"
         echo
         ls -la /opt/airflow/{logs,dags,plugins,config,src}
+        echo
+        echo "Configuring Airflow connections..."
+        echo
+        /entrypoint airflow connections add spark_default \
+          --conn-type spark \
+          --conn-host spark-master \
+          --conn-port 7077 \
+          --conn-extra '{"deploy-mode": "client"}' \
+        || echo "Connection spark_default already exists, skipping."
+        echo
+        echo "Connections configured."
     environment:
       <<: *airflow-common-env
       _AIRFLOW_DB_MIGRATE: 'true'
@@ -381,7 +392,9 @@ services:
   # O que é: Nó master que coordena os workers
   # UI: http://localhost:8081
   spark-master:
-    image: apache/spark:3.5.0
+    build:
+      context: ..
+      dockerfile: docker/infra/spark/Dockerfile
     container_name: spark-master
     environment:
       - SPARK_MODE=master
@@ -399,7 +412,9 @@ services:
   # O que é: Nó que executa as tarefas Spark
   # Recursos: Ajuste SPARK_WORKER_MEMORY conforme sua máquina
   spark-worker:
-    image: apache/spark:3.5.0
+    build:
+      context: ..
+      dockerfile: docker/infra/spark/Dockerfile
     container_name: spark-worker
     depends_on:
       - spark-master
@@ -572,51 +587,3 @@ services:
           memory: 2G
         reservations:
           memory: 1G
-
-# ============================================================================
-# COMANDOS ÚTEIS
-# ============================================================================
-#
-# Subir ambiente completo:
-#   docker compose up -d --build
-#
-# Subir em grupos (se RAM limitada):
-#   docker compose up -d redis postgres postgres-airflow minio  # Infra básica
-#   docker compose up -d airflow-init                           # Aguarde finalizar
-#   docker compose up -d airflow-webserver airflow-scheduler airflow-dag-processor airflow-triggerer
-#   docker compose up -d airflow-worker-bronze                  # Workers Celery
-#   docker compose up -d spark-master spark-worker              # Processamento
-#   docker compose up -d elasticsearch openmetadata             # Observabilidade
-#   docker compose up -d dremio                                 # Query Engine
-#
-# Ver logs de um serviço:
-#   docker compose logs -f airflow-webserver
-#   docker compose logs -f airflow-worker-bronze
-#   docker compose logs -f openmetadata
-#
-# Executar comando dentro do Airflow:
-#   docker compose exec airflow-webserver bash
-#
-# Verificar status dos serviços:
-#   docker compose ps
-#
-# Parar tudo:
-#   docker compose down
-#
-# Parar e remover volumes (CUIDADO: perde dados):
-#   docker compose down -v
-#
-# Rebuild após mudanças no Dockerfile:
-#   docker compose up -d --build
-#
-# ============================================================================
-# URLS DOS SERVIÇOS
-# ============================================================================
-#
-# MinIO Console:     http://localhost:9001  (admin/admin123)
-# Airflow:           http://localhost:8080  (admin/admin)
-# Spark Master UI:   http://localhost:8081
-# Dremio:            http://localhost:9047  (primeiro acesso cria admin)
-# OpenMetadata:      http://localhost:8585  (admin/admin)
-#
-# ============================================================================

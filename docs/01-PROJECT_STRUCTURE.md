@@ -20,8 +20,10 @@ league_of_statistics/
 ├── docker/                        # Configurações Docker
 │   ├── docker-compose.yml         # Orquestração dos containers
 │   ├── infra/
-│   │   └── airflow/
-│   │       └── Dockerfile         # Imagem customizada do Airflow
+│   │   ├── airflow/
+│   │   │   └── Dockerfile         # Imagem customizada do Airflow
+│   │   └── spark/
+│   │       └── Dockerfile         # Imagem customizada do Spark (com JARs S3A)
 │   ├── init-scripts/              # Scripts de inicialização do PostgreSQL
 │   └── .env.example               # Template de variáveis de ambiente
 │
@@ -30,26 +32,16 @@ league_of_statistics/
 │   │
 │   ├── extractors/                # Módulos de extração (API clients)
 │   │   ├── __init__.py
-│   │   ├── base.py                # Classe base com rate limiting
-│   │   ├── match_extractor.py     # Extrator de partidas
-│   │   ├── champion_extractor.py  # Extrator de campeões
-│   │   └── item_extractor.py      # Extrator de itens
+│   │   └── DataDragonExtractor.py # Extrator do Data Dragon (campeões, itens, runas)
 │   │
-│   ├── transformers/              # Transformações Spark
-│   │   ├── __init__.py
+│   ├── transformers/              # Transformações Spark (scripts PySpark)
 │   │   ├── bronze_to_silver/      # Jobs Bronze → Silver
-│   │   │   ├── matches.py
-│   │   │   ├── champions.py
-│   │   │   └── items.py
+│   │   │   └── ddragon_transformer.py  # Transforma dados estáticos do DDragon
 │   │   └── silver_to_gold/        # Jobs Silver → Gold
-│   │       ├── winrate_by_champion.py
-│   │       ├── builds_analysis.py
-│   │       └── regional_stats.py
 │   │
 │   ├── loaders/                   # Módulos de carga no storage
 │   │   ├── __init__.py
-│   │   ├── minio_loader.py        # Upload para MinIO
-│   │   └── delta_writer.py        # Escrita em Delta Lake
+│   │   └── MinIOLoader.py         # Upload para MinIO (S3-compatible)
 │   │
 │   ├── utils/                     # Utilitários compartilhados
 │   │   ├── __init__.py
@@ -64,10 +56,8 @@ league_of_statistics/
 │       └── gold.py                # Schemas da camada Gold
 │
 ├── dags/                          # DAGs do Airflow
-│   ├── __init__.py
-│   ├── ingest_static_data.py      # DAG: campeões, itens (batch diário)
-│   ├── ingest_matches.py          # DAG: partidas históricas
-│   └── transform_pipeline.py      # DAG: Bronze → Silver → Gold
+│   ├── ingest_ddragon.py          # DAG: ingesta dados estáticos do Data Dragon → Bronze
+│   └── transform_ddragon.py       # DAG: transforma DDragon Bronze → Silver (Asset-driven)
 │
 ├── tests/                         # Testes automatizados
 │   ├── __init__.py
@@ -101,7 +91,6 @@ league_of_statistics/
 │
 ├── .venv/                         # Ambiente virtual Python (não versionar)
 ├── .gitignore
-├── .pre-commit-config.yaml        # Hooks de qualidade (ruff, formatação)
 ├── pyproject.toml                 # Dependências e configuração do projeto
 ├── Makefile                       # Comandos úteis (make up, make test)
 └── README.md                      # Documentação principal
@@ -139,44 +128,31 @@ league-of-statistics/
 │   ├── _meta/
 │   │   └── versions.json              # Lista de todas as versões disponíveis
 │   │
-│   └── patch=15.7.1/                  # Partição por patch (Hive-style)
-│       ├── static/
-│       │   └── ddragon/
-│       │       ├── champions.json     # Dados de campeões deste patch
-│       │       ├── items.json         # Dados de itens deste patch
-│       │       └── runes.json         # Dados de runas deste patch
-│       │
-│       └── matches/
-│           └── region=br1/            # Partição por região
-│               └── tier=CHALLENGER/   # Partição por elo
-│                   └── 2026-04-09/    # Partição por data
-│                       └── BR1_123456789.json
+│   └── ddragon/
+│       └── patch=16.8.1/              # Partição por patch (Hive-style)
+│           ├── champions/
+│           │   ├── _index.json        # Sumário de todos os campeões
+│           │   ├── Aatrox.json        # Dados detalhados por campeão
+│           │   └── ...                # Um arquivo por campeão
+│           ├── items/
+│           │   └── _index.json        # Dados de todos os itens
+│           └── runes/
+│               └── _index.json        # Dados de todas as runas
 │
 ├── silver/
 │   ├── _meta/
 │   │   └── schema_versions.json       # Controle de versão de schemas
 │   │
-│   └── patch=15.7.1/
-│       ├── static/                    # Delta Lake tables
-│       │   ├── champions/
-│       │   ├── items/
-│       │   └── runes/
-│       │
-│       └── matches/                   # Delta Lake table particionada
-│           └── region=br1/
-│               └── tier=CHALLENGER/
+│   └── ddragon/
+│       └── patch=16.8.1/
+│           ├── dim_champions/         # Parquet: atributos base dos campeões
+│           ├── dim_items/             # Parquet: atributos dos itens
+│           └── dim_runes/             # Parquet: árvore de runas
 │
 └── gold/
     ├── winrate_by_champion/           # Agregações cross-patch
-    │   └── patch=15.7.1/
-    │       └── region=br1/
-    │
     ├── builds_analysis/
-    │   └── patch=15.7.1/
-    │       └── champion=Aatrox/
-    │
     └── regional_comparison/
-        └── patch=15.7.1/
 ```
 
 ### Vantagens desta estrutura
@@ -217,22 +193,6 @@ pip install -e ".[dev,airflow]"
 
 # Instalar só produção (como o container faz)
 pip install .
-```
-
-### `.pre-commit-config.yaml` - Qualidade de Código
-
-O pre-commit é um "porteiro" que roda antes de cada `git commit`. Ele:
-- **Formata código** automaticamente com ruff
-- **Detecta erros** de sintaxe antes de commitar
-- **Padroniza arquivos** (remove espaços em branco, etc)
-
-**Comandos úteis:**
-```powershell
-# Instalar os hooks (fazer uma vez)
-pre-commit install
-
-# Rodar manualmente em todos os arquivos
-pre-commit run --all-files
 ```
 
 ---

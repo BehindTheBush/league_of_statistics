@@ -10,6 +10,7 @@ RUN apt-get update \
         build-essential \
         libpq-dev \
         curl \
+        default-jre-headless \
     && apt-get autoremove -yqq --purge \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
